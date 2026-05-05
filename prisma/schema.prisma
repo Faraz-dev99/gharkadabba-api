@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  USER
+  SELLER
+  DELIVERY
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+  SUSPENDED
+}
+
+enum AdminStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SellerStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+  PENDING_VERIFICATION
+}
+
+enum DeliveryStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+  OFFLINE
+}
+
+model User {
+  id       String @id @default(uuid())
+  name     String
+  email    String @unique
+  password String
+
+  role   Role
+  status UserStatus @default(ACTIVE)
+
+  phone    String?
+  city     String?
+  location String?
+  address  String?
+  lat      Float?
+  lang     Float?
+
+  userImage Json? @default("[]")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Profiles (only one will exist depending on role)
+  adminProfile    AdminProfile?
+  sellerProfile   SellerProfile?
+  deliveryProfile DeliveryProfile?
+}
+
+model AdminProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  isSuperAdmin Boolean @default(false)
+
+  status AdminStatus @default(ACTIVE)
+
+  createdBy String?
+
+  createdAt DateTime @default(now())
+}
+
+model SellerProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  kitchenName String?
+  description String?
+
+  status     SellerStatus @default(PENDING_VERIFICATION)
+  isVerified Boolean      @default(false)
+
+  rating Float? @default(0)
+
+  openingTime String?
+  closingTime String?
+
+  createdAt DateTime @default(now())
+}
+
+model DeliveryProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  vehicleType   String? // bike, cycle, scooter
+  vehicleNumber String?
+
+  licenseNumber String?
+
+  status DeliveryStatus @default(INACTIVE)
+
+  isVerified Boolean @default(false)
+
+  isOnline Boolean @default(false)
+
+  rating Float? @default(0)
+
+  currentLat Float?
+  currentLng Float?
+
+  createdAt DateTime @default(now())
+}
